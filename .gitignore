@@ -1,0 +1,33 @@
+# Node
+node_modules/
+.pnpm-store/
+dist/
+.next/
+.turbo/
+
+# Rust / Anchor
+target/
+**/*.rs.bk
+.anchor/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDEs
+.vscode/settings.json
+.idea/
+
+# OS
+.DS_Store
+*.log
+
+# Keys — NEVER commit these
+deploy-keypair.json
+*.keypair.json
+
+# Build artifacts
+packages/sdk/dist/
+apps/web/.next/
+apps/api/dist/

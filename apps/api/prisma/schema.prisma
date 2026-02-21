@@ -1,0 +1,95 @@
+// jam.fun database schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Token {
+  id                    String    @id @default(cuid())
+  mint                  String    @unique
+  name                  String
+  symbol                String
+  description           String    @default("")
+  metadataUri           String
+  imageUri              String?
+  creator               String
+  status                TokenStatus @default(CURVE)
+  createdAt             DateTime  @default(now())
+  graduatedAt           DateTime?
+  createdAtSlot         BigInt    @default(0)
+  graduatedAtSlot       BigInt    @default(0)
+
+  // Curve state (denormalized from on-chain for fast queries)
+  realSolRaised         BigInt    @default(0)
+  realTokensSold        BigInt    @default(0)
+  virtualSolReserves    BigInt    @default(30000000000)
+  virtualTokenReserves  BigInt    @default(1073000000000000000)
+  currentPriceLamports  BigInt    @default(0)
+
+  // Stats
+  volume24hLamports     BigInt    @default(0)
+  tradeCount            Int       @default(0)
+  holderCount           Int       @default(0)
+
+  // AMM info (after graduation)
+  ammPool               String?
+
+  trades    Trade[]
+  candles   Candle[]
+
+  @@index([status])
+  @@index([creator])
+  @@index([createdAt(sort: Desc)])
+  @@index([realSolRaised(sort: Desc)])
+  @@index([tradeCount(sort: Desc)])
+  @@index([name, symbol])
+}
+
+model Trade {
+  id           String   @id @default(cuid())
+  mint         String
+  txSig        String   @unique
+  slot         BigInt
+  blockTime    BigInt   // Unix timestamp
+  isBuy        Boolean
+  userWallet   String
+  solAmount    BigInt
+  tokenAmount  BigInt
+  protocolFee  BigInt   @default(0)
+  creatorFee   BigInt   @default(0)
+  createdAt    DateTime @default(now())
+
+  token  Token  @relation(fields: [mint], references: [mint])
+
+  @@index([mint, blockTime(sort: Desc)])
+  @@index([userWallet])
+  @@index([slot])
+}
+
+model Candle {
+  id         String @id @default(cuid())
+  mint       String
+  timeframe  String  // "1m" | "5m" | "1h"
+  openTime   BigInt  // Unix timestamp floored to interval
+  open       BigInt  // lamports per token scaled by 1e9
+  high       BigInt
+  low        BigInt
+  close      BigInt
+  volume     BigInt  // SOL volume in lamports
+  count      Int     @default(0)
+
+  token  Token  @relation(fields: [mint], references: [mint])
+
+  @@unique([mint, timeframe, openTime])
+  @@index([mint, timeframe, openTime(sort: Desc)])
+}
+
+enum TokenStatus {
+  CURVE
+  GRADUATED
+}
